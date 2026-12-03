@@ -27,11 +27,13 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,39 +46,31 @@ import androidx.compose.ui.unit.sp
 import ir.adicom.kamkam.R
 import ir.adicom.kamkam.ui.theme.PurpleDark
 import ir.adicom.kamkam.ui.theme.PurpleLight
+import java.util.Locale
 
+
+private const val MIN_QTY = 1
+private const val MAX_QTY = 10
+
+fun money(value: Double) = "$" + "%.2f".format(Locale.US, value)
 
 @Composable
 fun OtherOne() {
-    var count by remember { mutableIntStateOf(1) }
-    val shoePrice = 80.0
+    var count by rememberSaveable { mutableIntStateOf(MIN_QTY) }
+    val price = 80.0
+    val total = price * count
 
-    Box(
+    Column(
         Modifier
+            .fillMaxWidth()
             .border(1.dp, Color.LightGray, RoundedCornerShape(16.dp))
             .padding(16.dp)
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            ImageSection(
-                onDelete = {
-                    count = 1
-                }
-            )
-            Spacer(Modifier.height(16.dp))
-            CounterSection(
-                count = count,
-                onInc = {
-                    if (count < 9) count++
-                },
-                onDec = {
-                    if (count > 1) count--
-                }
-            )
-            Spacer(Modifier.height(16.dp))
-            ButtonSection(price = shoePrice * count)
-        }
+        ImageSection(onDelete = { count = MIN_QTY })
+        Spacer(Modifier.height(16.dp))
+        CounterSection(count = count, total = total, onCountChange = { count = it })
+        Spacer(Modifier.height(16.dp))
+        ButtonSection(total = total)
     }
 }
 
@@ -122,69 +116,66 @@ fun ImageSection(onDelete: () -> Unit) {
 }
 
 @Composable
-fun CounterSection(count: Int, onInc: () -> Unit, onDec: () -> Unit) {
+fun CounterSection(count: Int, total: Double, onCountChange: (Int) -> Unit) {
     Row(
-        Modifier
-            .height(40.dp)
-            .fillMaxWidth(),
+        Modifier.fillMaxWidth().height(40.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            Modifier
-                .size(120.dp, 40.dp)
-                .background(Color.Black, CircleShape)
-        ) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    Modifier
-                        .size(32.dp)
-                        .background(Color.White, CircleShape)
-                        .clickable(onClick = onInc), contentAlignment = Alignment.Center
-                ) {
-                    Text("-", fontSize = 16.sp, fontWeight = FontWeight.Medium)
-                }
-                Text(count.toString(), color = Color.White)
-                Box(
-                    Modifier
-                        .size(32.dp)
-                        .background(Color.White, CircleShape)
-                        .clickable(onClick = onDec), contentAlignment = Alignment.Center
-                ) {
-                    Text("+", fontSize = 16.sp, fontWeight = FontWeight.Medium)
-                }
-            }
-        }
-        Column(
-            horizontalAlignment = Alignment.End
-        ) {
+        QuantityStepper(count, onCountChange)
+        Column(horizontalAlignment = Alignment.End) {
             Text("Total", fontSize = 12.sp, color = Color.Gray)
-            Text("$${count * 80}", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(money(total), fontSize = 18.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
 
 @Composable
-fun ButtonSection(price: Double) {
+fun QuantityStepper(
+    quantity: Int,
+    onQuantityChange: (Int) -> Unit,
+    min: Int = MIN_QTY,
+    max: Int = MAX_QTY
+) {
+    Row(
+        Modifier
+            .size(120.dp, 40.dp)
+            .border(1.dp, Color.LightGray, CircleShape)
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(
+            onClick = { onQuantityChange(quantity - 1) },
+            enabled = quantity > min,
+            modifier = Modifier.size(32.dp).background(Color(0xFFF1EFE8), CircleShape)
+        ) { Icon(Icons.Default.Delete, "Decrease quantity", Modifier.size(18.dp)) }
+
+        Text(quantity.toString(), fontSize = 16.sp, fontWeight = FontWeight.Medium)
+
+        IconButton(
+            onClick = { onQuantityChange(quantity + 1) },
+            enabled = quantity < max,
+            modifier = Modifier
+                .size(32.dp)
+                .background(if (quantity < max) PurpleDark else Color.LightGray, CircleShape),
+            colors = IconButtonDefaults.iconButtonColors(
+                contentColor = Color.White,
+                disabledContentColor = Color.White
+            )
+        ) { Icon(Icons.Default.Add, "Increase quantity", Modifier.size(18.dp)) }
+    }
+}
+
+@Composable
+fun ButtonSection(total: Double) {
     Button(
         onClick = {},
-        modifier = Modifier
-            .height(48.dp)
-            .fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().height(48.dp),
         shape = RoundedCornerShape(12.dp),
         border = BorderStroke(1.dp, BlueDark),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = BlueLight, contentColor = BlueDark
-        )
-    ) {
-        Text("Checkout . $price")
-    }
+        colors = ButtonDefaults.buttonColors(containerColor = BlueLight, contentColor = BlueDark)
+    ) { Text("Checkout · ${money(total)}", fontSize = 15.sp) }
 }
 
 @Preview(showBackground = true, showSystemUi = true)
