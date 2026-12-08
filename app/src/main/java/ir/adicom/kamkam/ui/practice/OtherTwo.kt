@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -21,6 +22,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
@@ -36,15 +39,20 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -54,92 +62,119 @@ import ir.adicom.kamkam.ui.theme.PurpleDark
 import ir.adicom.kamkam.ui.theme.PurpleLight
 import java.util.Locale
 
-data class Task(
-    val title: String,
-    val completed: Boolean
-)
+data class Task(val id: Int, val title: String, val completed: Boolean = false)
 
 @Composable
 fun OtherTwo() {
-    var taskMsg by remember {
-        mutableStateOf("")
+    var input by rememberSaveable { mutableStateOf("") }
+    var nextId by rememberSaveable { mutableIntStateOf(3) }
+    val tasks = remember {
+        mutableStateListOf(Task(1, "My Task"), Task(2, "Other Task", true))
     }
-    val tasks by remember {
-        mutableStateOf(
-            mutableListOf(
-                Task("My Task", false),
-                Task("Other Task", true)
-            )
-        )
+    val doneCount = tasks.count { it.completed }
+    val canAdd = input.isNotBlank()
+
+    fun addTask() {
+        if (!canAdd) return
+        tasks.add(0, Task(nextId++, input.trim()))
+        input = ""
     }
 
     Column(
         Modifier
-            .fillMaxWidth()
-            .border(1.dp, Color.Gray, RoundedCornerShape(16.dp))
-            .padding(top = 24.dp, bottom = 16.dp, start = 16.dp, end = 16.dp)
+            .fillMaxSize()
+            .border(1.dp, Color.LightGray, RoundedCornerShape(16.dp))
+            .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 16.dp)
     ) {
-        Text("My Tasks", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text("My tasks", fontSize = 24.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(4.dp))
-        Text("2 of 4 tasks", fontSize = 14.sp)
+        Text("$doneCount of ${tasks.size} done", fontSize = 14.sp, color = Color.Gray)
         Spacer(Modifier.height(16.dp))
+
         Row(Modifier.height(56.dp)) {
             OutlinedTextField(
-                value = taskMsg,
-                onValueChange = {
-                    taskMsg = it
-                },
+                value = input,
+                onValueChange = { input = it },
                 modifier = Modifier
-                    .weight(1.0f)
-                    .border(1.dp, Color.Gray, RoundedCornerShape(12.dp))
+                    .weight(1f)
+                    .fillMaxHeight(),
+                shape = RoundedCornerShape(12.dp),
+                singleLine = true,
+                placeholder = { Text("Add a task") },
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Sentences,
+                    imeAction = ImeAction.Done
+                ),
+                keyboardActions = KeyboardActions(onDone = { addTask() })
             )
             Spacer(Modifier.width(8.dp))
             Button(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .size(56.dp),
+                onClick = { addTask() },
+                enabled = canAdd,
+                modifier = Modifier.size(56.dp),
                 shape = RoundedCornerShape(12.dp),
-                onClick = {
-
-                }
-            ) {
-                Icon(Icons.Default.Add, "add_icon")
-            }
+                contentPadding = PaddingValues(0.dp)
+            ) { Icon(Icons.Default.Add, "Add task") }
         }
         Spacer(Modifier.height(16.dp))
-        LazyColumn() {
-            items(tasks) {
-                TaskItem(it)
-                Spacer(Modifier.height(8.dp))
+
+        if (tasks.isEmpty()) {
+            Text(
+                "No tasks yet. Add your first one!",
+                color = Color.Gray,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 32.dp)
+            )
+        } else {
+            LazyColumn(
+                Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(tasks, key = { it.id }) { task ->
+                    TaskItem(
+                        task = task,
+                        onToggle = {
+                            val i = tasks.indexOfFirst { it.id == task.id }
+                            if (i >= 0) tasks[i] = task.copy(completed = !task.completed)
+                        },
+                        onDelete = { tasks.removeAll { it.id == task.id } }
+                    )
+                }
             }
         }
-
     }
 }
 
 @Composable
-fun TaskItem(task: Task) {
+fun TaskItem(task: Task, onToggle: () -> Unit, onDelete: () -> Unit) {
+    val shape = RoundedCornerShape(12.dp)
     Row(
         Modifier
             .fillMaxWidth()
             .height(56.dp)
-            .border(1.dp, Color.Gray, RoundedCornerShape(12.dp))
-            .padding(12.dp),
+            .clip(shape)
+            .border(1.dp, Color.LightGray, shape)
+            .clickable(onClick = onToggle)
+            .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Checkbox(
             checked = task.completed,
-            onCheckedChange = {}
+            onCheckedChange = null,
+            modifier = Modifier.padding(start = 8.dp)
         )
+        Spacer(Modifier.width(4.dp))
         Text(
             task.title,
-            modifier = Modifier.weight(1.0f),
-            textDecoration = if (task.completed) TextDecoration.LineThrough else TextDecoration.None
+            fontSize = 16.sp,
+            color = if (task.completed) Color.Gray else Color.Unspecified,
+            textDecoration = if (task.completed) TextDecoration.LineThrough else TextDecoration.None,
+            modifier = Modifier.weight(1f)
         )
-        IconButton(
-            onClick = {}
-        ) {
-            Icon(Icons.Default.Delete, "delete_icon", tint = Color.Red)
+        IconButton(onClick = onDelete) {
+            Icon(Icons.Default.Delete, "Delete task", tint = Color.Gray)
         }
     }
 }
