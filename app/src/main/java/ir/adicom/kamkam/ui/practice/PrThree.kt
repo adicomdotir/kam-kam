@@ -30,6 +30,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -50,27 +52,35 @@ import androidx.compose.ui.unit.sp
 import java.util.Date
 
 
+private val week = listOf(
+    DayItem("M", "23", false),
+    DayItem("T", "24", false),
+    DayItem("W", "25", false),
+    DayItem("T", "26", false),   // امروز
+    DayItem("F", "27", true),
+    DayItem("S", "28", true),
+    DayItem("S", "29", true),
+)
+
 @Composable
 fun PrThree() {
+    var selectedDay by rememberSaveable { mutableIntStateOf(3) }
+    // کلید: اندیس روز | مقدار: id عادت‌های انجام‌شده همون روز
+    val completed = remember { mutableStateMapOf<Int, Set<Int>>() }
+
     Column(
-        modifier = Modifier
+        Modifier
             .fillMaxSize()
-            .padding(16.dp)
+            .padding(start = 16.dp, end = 16.dp, top = 24.dp)
     ) {
-        Text("Today")
-        Text("Thu, Nov 26")
+        Text("Today", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(2.dp))
+        Text("Thu, Nov 26", fontSize = 12.sp, color = Color.Gray)
         Spacer(Modifier.height(16.dp))
-        WeekStrip(
-            mutableListOf(
-                DayItem("S", "23", true),
-                DayItem("S", "24", true),
-                DayItem("M", "25", true),
-                DayItem("T", "26", true),
-                DayItem("W", "27", true),
-                DayItem("T", "28", true),
-                DayItem("F", "29", true),
-            ), 3
-        ) { }
+        WeekStrip(week, selectedDay) { selectedDay = it }
+        Spacer(Modifier.height(16.dp))
+        // TODO: ProgressCard(done = ..., total = ...)
+        // TODO: عنوان «Habits» و لیست عادت‌ها
     }
 }
 
