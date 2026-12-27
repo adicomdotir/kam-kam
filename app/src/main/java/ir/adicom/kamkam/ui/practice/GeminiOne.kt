@@ -22,6 +22,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -32,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,52 +48,104 @@ import kotlinx.coroutines.launch
 
 
 @Composable
-fun GeminiOne() {
-    Column(
-        Modifier.fillMaxSize()
-    ) {
-        ProfileCard()
-    }
+fun GeminiOne(modifier: Modifier = Modifier) {
+    var isFollowing by rememberSaveable { mutableStateOf(false) }
 
+    Column(
+        modifier = modifier.fillMaxSize()
+    ) {
+        ProfileCard(
+            name = "Sara Ahmadi",
+            subtitle = "Android Developer · Tehran",
+            initials = "AV",
+            isFollowing = isFollowing,
+            onFollowClick = { isFollowing = !isFollowing },
+            trailing = {
+                IconButton(onClick = { /* TODO: favorite action */ }) {
+                    Icon(
+                        imageVector = Icons.Outlined.Star,
+                        contentDescription = "Favorite"
+                    )
+                }
+            }
+        )
+    }
 }
 
 @Composable
-fun ProfileCard() {
+fun ProfileCard(
+    name: String,
+    subtitle: String,
+    initials: String,
+    isFollowing: Boolean,
+    onFollowClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null
+) {
     Card(
-        modifier = Modifier.padding(16.dp).fillMaxWidth()
+        modifier = modifier
+            .padding(16.dp)
+            .fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp)
     ) {
         Column(
-            Modifier.padding(16.dp)
+            modifier = Modifier.padding(16.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
-                    Modifier.size(56.dp).background(Color.Gray, shape = CircleShape),
+                    modifier = Modifier
+                        .size(56.dp)
+                        .background(
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            shape = CircleShape
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("AV")
+                    Text(
+                        text = initials,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
                 }
-                Spacer(Modifier.width(16.dp))
+
+                Spacer(modifier = Modifier.width(16.dp))
+
                 Column(
-                    Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text("Sara Ahmadi")
-                    Text("Android Developer . Tehran")
+                    Text(
+                        text = name,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
-                Icon(
-                    Icons.Outlined.Star,
-                    "Star",
-                )
+
+                if (trailing != null) {
+                    trailing()
+                }
             }
-            MySpacer.vertical(16)
+
+            Spacer(modifier = Modifier.height(16.dp))
             HorizontalDivider()
-            MySpacer.vertical(16)
+            Spacer(modifier = Modifier.height(16.dp))
+
             Button(
-                onClick = {},
-                modifier = Modifier.height(48.dp).fillMaxWidth()
+                onClick = onFollowClick,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+                shape = RoundedCornerShape(12.dp)
             ) {
-                Text("Follow")
+                Text(text = if (isFollowing) "Following" else "Follow")
             }
         }
     }
@@ -99,13 +154,7 @@ fun ProfileCard() {
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
 fun GeminiOnePreview() {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .systemBarsPadding(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        GeminiOne()
+    MaterialTheme {
+        GeminiOne(modifier = Modifier.systemBarsPadding())
     }
 }
