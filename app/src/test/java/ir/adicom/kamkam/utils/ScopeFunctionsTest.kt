@@ -8,7 +8,7 @@ class ScopeFunctionsTest {
     fun `invoke apply test`() {
         val user = invokeApply()
         assertEquals("John", user.name)
-        assertEquals("44", user.age)
+        assertEquals(44, user.age)
     }
 
     @Test
